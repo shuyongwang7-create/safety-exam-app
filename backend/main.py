@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from config import get_settings
 from models.base import engine, Base
-from routers import auth, knowledge, exam, stats, memory
+from routers import auth, knowledge, exam, stats, memory, upload, question_gen
 
 
 @asynccontextmanager
@@ -38,6 +38,8 @@ app.include_router(knowledge.router, tags=["知识库"])
 app.include_router(exam.router, prefix="/exam", tags=["刷题"])
 app.include_router(stats.router, tags=["统计"])
 app.include_router(memory.router, prefix="/memory", tags=["记忆"])
+app.include_router(upload.router, tags=["文档上传"])
+app.include_router(question_gen.router, tags=["AI出题"])
 
 
 @app.get("/health")
