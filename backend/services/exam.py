@@ -1,14 +1,90 @@
-"""刷题服务：随机组卷、答案校验、错题判定"""
+"""刷题服务：随机组卷、答案校验、错题判定、自适应难度"""
+from datetime import datetime, timezone
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from models.question import Question, ExamRecord
+from models.memory import MemorySchedule
+from models.knowledge import KnowledgePoint
+from services.fsrs import FSRSScheduler
 
 
 async def generate_daily_exam(db: AsyncSession, user_id: int, count: int = 30) -> list[Question]:
-    result = await db.execute(
-        select(Question).order_by(func.random()).limit(count)
+    """FSRS 权重组卷：到期复习 + 薄弱知识点 + 新知 + 随机"""
+    now = datetime.now(timezone.utc)
+    questions = []
+
+    # 1. 今日到期复习题（40%）
+    due_count = int(count * 0.4)
+    due_result = await db.execute(
+        select(Question)
+        .join(MemorySchedule, Question.knowledge_point_id == MemorySchedule.knowledge_point_id)
+        .where(
+            MemorySchedule.user_id == user_id,
+            MemorySchedule.next_review_at <= now,
+            MemorySchedule.stage < 5,
+        )
+        .order_by(MemorySchedule.next_review_at.asc())
+        .limit(due_count)
     )
-    return list(result.scalars().all())
+    questions.extend(due_result.scalars().all())
+
+    # 2. 薄弱知识点题（30%）
+    weak_count = int(count * 0.3)
+    weak_result = await db.execute(
+        select(Question)
+        .join(MemorySchedule, Question.knowledge_point_id == MemorySchedule.knowledge_point_id)
+        .where(
+            MemorySchedule.user_id == user_id,
+            MemorySchedule.retention_score < 70,
+        )
+        .order_by(MemorySchedule.retention_score.asc())
+        .limit(weak_count)
+    )
+    questions.extend(weak_result.scalars().all())
+
+    # 3. 已获取的 question IDs
+    existing_ids = {q.id for q in questions}
+
+    # 4. 新知 + 随机补足
+    remaining = count - len(questions)
+    if remaining > 0:
+        random_result = await db.execute(
+            select(Question)
+            .where(~Question.id.in_(existing_ids) if existing_ids else True)
+            .order_by(func.random())
+            .limit(remaining)
+        )
+        questions.extend(random_result.scalars().all())
+
+    return questions[:count]
+
+
+async def get_adaptive_difficulty(db: AsyncSession, user_id: int, knowledge_point_id: int) -> int:
+    """根据用户历史表现，返回自适应难度等级"""
+    result = await db.execute(
+        select(
+            func.count(),
+            func.sum(ExamRecord.is_correct.cast(int)),
+        ).where(
+            ExamRecord.user_id == user_id,
+            ExamRecord.question_id.in_(
+                select(Question.id).where(Question.knowledge_point_id == knowledge_point_id)
+            ),
+        )
+    )
+    total, correct = result.one()
+    if not total or total < 3:
+        return 3  # 数据不足，默认中等难度
+
+    rate = correct / total
+    if rate > 0.85:
+        return 5  # 拔高
+    elif rate > 0.65:
+        return 4
+    elif rate > 0.40:
+        return 3
+    else:
+        return 2  # 降低难度
 
 
 async def submit_answer(
