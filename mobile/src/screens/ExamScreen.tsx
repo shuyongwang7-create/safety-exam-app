@@ -71,7 +71,7 @@ const qstyles = StyleSheet.create({
   analysis: { color: '#aaa', fontSize: 13, marginTop: 6, lineHeight: 20 },
 });
 
-export default function ExamScreen() {
+export default function ExamScreen({ navigation }: any) {
   const { questions, currentIndex, total, loading, results, loadDailyExam, submitAnswer, nextQuestion, prevQuestion } = useExamStore();
   const [startTime, setStartTime] = useState(Date.now());
 
@@ -92,6 +92,18 @@ export default function ExamScreen() {
 
   return (
     <View style={s.container}>
+      {/* 模式切换 */}
+      <View style={{ flexDirection: 'row', padding: 12, gap: 10, backgroundColor: '#1a1a2e' }}>
+        <TouchableOpacity style={{ backgroundColor: '#4fc3f7', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20 }}>
+          <Text style={{ color: '#000', fontWeight: 'bold' }}>每日练习</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={{ backgroundColor: '#16213e', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20 }}
+          onPress={() => navigation.navigate('MockExam')}
+        >
+          <Text style={{ color: '#ffb74d', fontWeight: 'bold' }}>模拟考试</Text>
+        </TouchableOpacity>
+      </View>
       <View style={s.progressBar}><View style={[s.fill, { width: `${total ? (done/total)*100 : 0}%` }]} /></View>
       <View style={s.stats}><Text style={s.stat}>✅ {correct}</Text><Text style={s.stat}>❌ {done-correct}</Text><Text style={s.stat}>📝 {done}/{total}</Text></View>
       <ScrollView style={{ flex: 1, padding: 16 }} contentContainerStyle={{ flexGrow: 1 }}>

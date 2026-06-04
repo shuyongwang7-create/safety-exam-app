@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from models.base import get_db
 from models.knowledge import Subject, Chapter, KnowledgePoint
+from models.content import Regulation
 from schemas.knowledge import SubjectOut, ChapterTreeOut, KnowledgePointOut
 
 router = APIRouter()
@@ -60,3 +61,31 @@ async def get_knowledge_point(kp_id: int, db: AsyncSession = Depends(get_db)):
     if not kp:
         raise HTTPException(status_code=404, detail="知识点不存在")
     return kp
+
+
+@router.get("/regulations")
+async def list_regulations(
+    db: AsyncSession = Depends(get_db),
+    category: str | None = None,
+    search: str | None = None,
+    limit: int = 50,
+):
+    """法规库列表（支持分类筛选和搜索）"""
+    query = select(Regulation)
+    if category:
+        query = query.where(Regulation.category == category)
+    if search:
+        query = query.where(Regulation.title.contains(search))
+    query = query.order_by(Regulation.effective_date.desc()).limit(limit)
+    result = await db.execute(query)
+    return result.scalars().all()
+
+
+@router.get("/regulations/{reg_id}")
+async def get_regulation(reg_id: int, db: AsyncSession = Depends(get_db)):
+    """获取法规全文"""
+    result = await db.execute(select(Regulation).where(Regulation.id == reg_id))
+    reg = result.scalar_one_or_none()
+    if not reg:
+        raise HTTPException(404, "法规不存在")
+    return reg

@@ -126,3 +126,45 @@ async def submit_answer(
         "analysis": question.analysis,
         "error_type": error_type,
     }
+
+
+async def generate_mock_exam(db: AsyncSession, user_id: int) -> dict:
+    """生成模拟考试（全真：85题/150分钟，按注安考试比例）"""
+    import uuid
+    from models.knowledge import KnowledgePoint, Chapter, Subject
+
+    # 注安考试题型分布（法规/管理/技术各85题，实务略不同）
+    # 单选题70道 + 多选题15道
+    single_count = 70
+    multi_count = 15
+
+    # 按各科比例选题
+    single_qs = await db.execute(
+        select(Question)
+        .where(Question.question_type == "single_choice")
+        .order_by(func.random())
+        .limit(single_count)
+    )
+    multi_qs = await db.execute(
+        select(Question)
+        .where(Question.question_type == "multi_choice")
+        .order_by(func.random())
+        .limit(multi_count)
+    )
+
+    questions = list(single_qs.scalars().all()) + list(multi_qs.scalars().all())
+
+    # 如果多选题不够，用单选题补
+    if len(questions) < 85:
+        extra = await db.execute(
+            select(Question).order_by(func.random()).limit(85 - len(questions))
+        )
+        questions.extend(extra.scalars().all())
+
+    return {
+        "questions": questions[:85],
+        "total": len(questions[:85]),
+        "duration_minutes": 150,
+        "passing_score": 60,  # 及格线60%
+        "session_id": str(uuid.uuid4()),
+    }

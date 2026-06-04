@@ -11,4 +11,9 @@ export const examApi = {
   },
   async getDashboard() { const { data } = await apiClient.get<DashboardStats>('/stats/dashboard'); return data; },
   async checkIn() { const { data } = await apiClient.post('/checkin'); return data; },
+  async getMockExam() { const { data } = await apiClient.get('/exam/mock'); return data; },
+  async submitMockExam(answers: Array<{question_id: number; user_answer: string; session_id: string; time_spent?: number; exam_mode: string}>) {
+    const { data } = await apiClient.post('/exam/mock/submit-all', answers);
+    return data;
+  },
 };

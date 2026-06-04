@@ -70,8 +70,21 @@ async def seed():
                 )
                 db.add(question)
 
+        # 填充法规数据
+        from seed_data.subjects import SAMPLE_REGULATIONS
+        from models.content import Regulation
+        for r_data in SAMPLE_REGULATIONS:
+            regulation = Regulation(
+                title=r_data["title"],
+                doc_number=r_data["doc_number"],
+                full_text=r_data["full_text"],
+                category=r_data["category"],
+                effective_date=r_data["effective_date"],
+            )
+            db.add(regulation)
+
         await db.commit()
-        print(f"种子数据填充完毕：{len(SUBJECTS_DATA)} 科，{len(SAMPLE_POINTS)} 个知识点，{len(SAMPLE_QUESTIONS)} 道题目")
+        print(f"种子数据填充完毕：{len(SUBJECTS_DATA)} 科，{len(SAMPLE_POINTS)} 个知识点，{len(SAMPLE_QUESTIONS)} 道题目，{len(SAMPLE_REGULATIONS)} 部法规")
 
 
 async def _create_chapter(db: AsyncSession, ch_data: dict, subject_id: int,

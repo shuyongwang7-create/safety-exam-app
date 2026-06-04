@@ -87,3 +87,71 @@ async def list_wrong_questions(
     records = result.scalars().all()
     return [{"record_id": r.id, "question_id": r.question_id, "error_type": r.error_type,
              "created_at": r.created_at.isoformat()} for r in records]
+
+
+@router.get("/mock")
+async def start_mock_exam(
+    user_id: int = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """开始模拟考试"""
+    from services.exam import generate_mock_exam
+    exam_data = await generate_mock_exam(db, user_id)
+
+    # 保存会话
+    _cleanup_expired_sessions()
+    _exam_sessions[exam_data["session_id"]] = {
+        "user_id": user_id,
+        "question_ids": {q.id for q in exam_data["questions"]},
+        "expires_at": datetime.now(timezone.utc) + timedelta(hours=3),
+    }
+
+    return {
+        "session_id": exam_data["session_id"],
+        "questions": [QuestionOut.model_validate(q) for q in exam_data["questions"]],
+        "total": exam_data["total"],
+        "duration_minutes": exam_data["duration_minutes"],
+        "passing_score": exam_data["passing_score"],
+    }
+
+
+@router.post("/mock/submit-all")
+async def submit_mock_exam(
+    answers: list[SubmitAnswerRequest],
+    user_id: int = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """提交全部模拟考试答案并评分"""
+    if not answers:
+        raise HTTPException(400, "答案列表为空")
+
+    correct = 0
+    total = len(answers)
+    details = []
+
+    for ans in answers:
+        try:
+            result = await submit_answer(
+                db, user_id, ans.question_id,
+                ans.user_answer, ans.time_spent, "exam",
+            )
+            if result["is_correct"]:
+                correct += 1
+            details.append({
+                "question_id": ans.question_id,
+                "is_correct": result["is_correct"],
+                "correct_answer": result["correct_answer"],
+            })
+        except ValueError:
+            continue
+
+    score = round(correct / total * 100, 1) if total > 0 else 0
+    passed = score >= 60
+
+    return {
+        "total": total,
+        "correct": correct,
+        "score": score,
+        "passed": passed,
+        "details": details,
+    }
