@@ -20,7 +20,8 @@ export const useExamStore = create<ExamState>((set, get) => ({
   },
 
   submitAnswer: async (questionId, answer, timeSpent) => {
-    const result = await examApi.submitAnswer(questionId, answer, timeSpent);
+    const sessionId = get().sessionId;
+    const result = await examApi.submitAnswer(questionId, answer, sessionId, timeSpent);
     set((state) => { const newResults = new Map(state.results); newResults.set(questionId, result); return { results: newResults }; });
     return result;
   },

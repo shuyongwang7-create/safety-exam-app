@@ -1,5 +1,6 @@
 """刷题路由：每日组卷、提交答案、错题列表"""
 import uuid
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +15,17 @@ from middleware.auth import get_current_user_id
 
 router = APIRouter()
 
+# 会话存储：{session_id: {"user_id": int, "question_ids": set, "expires_at": datetime}}
+_exam_sessions: dict[str, dict] = {}
+
+
+def _cleanup_expired_sessions():
+    """清理过期会话（超过2小时）"""
+    now = datetime.now(timezone.utc)
+    expired = [sid for sid, s in _exam_sessions.items() if s["expires_at"] < now]
+    for sid in expired:
+        del _exam_sessions[sid]
+
 
 @router.get("/daily", response_model=DailyExamResponse)
 async def get_daily_exam(
@@ -21,10 +33,17 @@ async def get_daily_exam(
     db: AsyncSession = Depends(get_db),
 ):
     questions = await generate_daily_exam(db, user_id, count=30)
+    session_id = str(uuid.uuid4())
+    _cleanup_expired_sessions()
+    _exam_sessions[session_id] = {
+        "user_id": user_id,
+        "question_ids": {q.id for q in questions},
+        "expires_at": datetime.now(timezone.utc) + timedelta(hours=2),
+    }
     return DailyExamResponse(
         questions=[QuestionOut.model_validate(q) for q in questions],
         total=len(questions),
-        session_id=str(uuid.uuid4()),
+        session_id=session_id,
     )
 
 
@@ -34,6 +53,15 @@ async def submit(
     user_id: int = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
 ):
+    # 验证题目属于该用户的当前考试会话
+    session = _exam_sessions.get(req.session_id)
+    if not session:
+        raise HTTPException(status_code=400, detail="会话无效或已过期，请重新获取今日练习")
+    if session["user_id"] != user_id:
+        raise HTTPException(status_code=403, detail="无权访问此会话")
+    if req.question_id not in session["question_ids"]:
+        raise HTTPException(status_code=400, detail="题目不属于当前会话")
+
     try:
         result = await submit_answer(
             db, user_id, req.question_id,
