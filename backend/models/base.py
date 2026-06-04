@@ -1,13 +1,43 @@
-"""SQLAlchemy 基础模型（占位，Task 2 会完善）"""
+"""SQLAlchemy 基础模型"""
+from datetime import datetime
+from sqlalchemy import Column, Integer, DateTime, func
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, declared_attr, sessionmaker
 from config import get_settings
 
 settings = get_settings()
 
-engine = create_async_engine(settings.database_url, echo=False)
+engine = create_async_engine(settings.database_url, echo=False, pool_size=10, max_overflow=20)
 async_session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
 class Base(DeclarativeBase):
+    """SQLAlchemy 基类"""
     pass
+
+
+class TimestampMixin:
+    """时间戳混入：自动记录创建和更新时间"""
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+
+    @declared_attr
+    def created_at(cls):
+        return Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    @declared_attr
+    def updated_at(cls):
+        return Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+async def get_db() -> AsyncSession:
+    """FastAPI 依赖注入：获取数据库会话"""
+    async with async_session() as session:
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()
