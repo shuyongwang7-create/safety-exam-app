@@ -1,5 +1,6 @@
 """内容模型：法规库、打卡、笔记、上传文档"""
 from sqlalchemy import Column, String, Integer, Text, ForeignKey, Date, Float, JSON, Boolean
+from sqlalchemy.orm import relationship
 from models.base import Base, TimestampMixin
 
 
@@ -26,15 +27,20 @@ class CheckIn(Base, TimestampMixin):
     study_minutes = Column(Float, default=0.0, comment="学习时长(分钟)")
     streak_days = Column(Integer, default=0, comment="连续打卡天数")
 
+    user = relationship("User", backref="check_ins")
+
 
 class UserNote(Base, TimestampMixin):
     __tablename__ = "user_notes"
 
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
-    knowledge_point_id = Column(Integer, ForeignKey("knowledge_points.id"), nullable=False)
+    knowledge_point_id = Column(Integer, ForeignKey("knowledge_points.id"), nullable=False, index=True)
     content_md = Column(Text, nullable=True, comment="笔记内容(Markdown)")
     voice_url = Column(String(500), nullable=True, comment="语音笔记URL")
     image_url = Column(String(500), nullable=True, comment="照片URL")
+
+    user = relationship("User", backref="notes")
+    knowledge_point = relationship("KnowledgePoint", backref="notes")
 
 
 class UploadedDoc(Base, TimestampMixin):
@@ -46,3 +52,5 @@ class UploadedDoc(Base, TimestampMixin):
     oss_path = Column(String(500), nullable=True, comment="OSS存储路径")
     ai_status = Column(String(20), default="pending", comment="pending|processing|done|failed")
     extracted_kp_ids = Column(JSON, nullable=True, comment="提取的知识点ID列表")
+
+    user = relationship("User", backref="uploaded_docs")

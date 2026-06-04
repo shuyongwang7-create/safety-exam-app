@@ -25,7 +25,8 @@ class Chapter(Base, TimestampMixin):
     exam_weight = Column(Integer, default=3, comment="考纲权重(1-5)")
 
     subject = relationship("Subject", back_populates="chapters")
-    children = relationship("Chapter", backref="parent", remote_side="Chapter.id", order_by="Chapter.sort_order")
+    parent = relationship("Chapter", back_populates="children", remote_side="Chapter.id")
+    children = relationship("Chapter", back_populates="parent", order_by="Chapter.sort_order")
     knowledge_points = relationship("KnowledgePoint", back_populates="chapter", order_by="KnowledgePoint.importance_star.desc()")
 
 

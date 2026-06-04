@@ -26,9 +26,12 @@ class ExamRecord(Base, TimestampMixin):
     __tablename__ = "exam_records"
 
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
-    question_id = Column(Integer, ForeignKey("questions.id"), nullable=False)
+    question_id = Column(Integer, ForeignKey("questions.id"), nullable=False, index=True)
     user_answer = Column(String(500), nullable=True, comment="用户答案")
     is_correct = Column(Boolean, nullable=False, comment="是否正确")
     time_spent = Column(Float, nullable=True, comment="作答耗时(秒)")
     exam_mode = Column(String(20), default="practice", comment="practice|exam|review")
     error_type = Column(String(30), nullable=True, comment="错误类型: concept|memory|careless|calculation")
+
+    user = relationship("User", backref="exam_records")
+    question = relationship("Question", backref="exam_records")
