@@ -49,8 +49,29 @@ async def seed():
                 )
                 db.add(kp)
 
+        # 创建预置题目
+        from seed_data.questions import SAMPLE_QUESTIONS
+        from models.question import Question
+        from models.knowledge import KnowledgePoint
+
+        for q_data in SAMPLE_QUESTIONS:
+            r = await db.execute(select(KnowledgePoint).where(KnowledgePoint.title == q_data["kp_title"]))
+            kp = r.scalar_one_or_none()
+            if kp:
+                question = Question(
+                    knowledge_point_id=kp.id,
+                    question_type=q_data["question_type"],
+                    question_text=q_data["question_text"],
+                    options=q_data.get("options"),
+                    correct_answer=q_data["correct_answer"],
+                    analysis=q_data.get("analysis"),
+                    difficulty=q_data.get("difficulty", 3),
+                    source="ai",
+                )
+                db.add(question)
+
         await db.commit()
-        print(f"种子数据填充完毕：{len(SUBJECTS_DATA)} 科，{len(SAMPLE_POINTS)} 个知识点")
+        print(f"种子数据填充完毕：{len(SUBJECTS_DATA)} 科，{len(SAMPLE_POINTS)} 个知识点，{len(SAMPLE_QUESTIONS)} 道题目")
 
 
 async def _create_chapter(db: AsyncSession, ch_data: dict, subject_id: int,
