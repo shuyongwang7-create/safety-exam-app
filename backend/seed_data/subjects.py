@@ -1,4 +1,5 @@
 """种子数据：4 科 + 章节结构"""
+from datetime import date
 
 SUBJECTS_DATA = [
     {
@@ -103,15 +104,15 @@ SUBJECTS_DATA = [
 
 SAMPLE_REGULATIONS = [
     {"title": "中华人民共和国安全生产法（2021修正）", "doc_number": "主席令第88号", "category": "law",
-     "full_text": "《安全生产法》是我国安全生产领域的基本法律...", "effective_date": "2021-09-01"},
+     "full_text": "《安全生产法》是我国安全生产领域的基本法律...", "effective_date": date(2021, 9, 1)},
     {"title": "安全生产许可证条例", "doc_number": "国务院令第397号", "category": "regulation",
-     "full_text": "为了严格规范安全生产条件...", "effective_date": "2004-01-13"},
+     "full_text": "为了严格规范安全生产条件...", "effective_date": date(2004, 1, 13)},
     {"title": "危险化学品安全管理条例", "doc_number": "国务院令第591号", "category": "regulation",
-     "full_text": "为了加强危险化学品的安全管理...", "effective_date": "2011-12-01"},
+     "full_text": "为了加强危险化学品的安全管理...", "effective_date": date(2011, 12, 1)},
     {"title": "生产安全事故应急条例", "doc_number": "国务院令第708号", "category": "regulation",
-     "full_text": "为了规范生产安全事故应急工作...", "effective_date": "2019-04-01"},
+     "full_text": "为了规范生产安全事故应急工作...", "effective_date": date(2019, 4, 1)},
     {"title": "生产安全事故报告和调查处理条例", "doc_number": "国务院令第493号", "category": "regulation",
-     "full_text": "为了规范生产安全事故的报告和调查处理...", "effective_date": "2007-06-01"},
+     "full_text": "为了规范生产安全事故的报告和调查处理...", "effective_date": date(2007, 6, 1)},
     {"title": "GB 5083-1999 生产设备安全卫生设计总则", "doc_number": "GB 5083-1999", "category": "national_std",
-     "full_text": "本标准规定了生产设备安全卫生设计的基本原则...", "effective_date": "1999-12-01"},
+     "full_text": "本标准规定了生产设备安全卫生设计的基本原则...", "effective_date": date(1999, 12, 1)},
 ]

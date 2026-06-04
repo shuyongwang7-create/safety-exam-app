@@ -6,8 +6,22 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": { "backgroundColor": "#1a1a2e" },
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.safetyexam.app" },
-    "android": { "adaptiveIcon": { "backgroundColor": "#1a1a2e" }, "package": "com.safetyexam.app" }
+    "splash": {
+      "backgroundColor": "#1a1a2e"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.safetyexam.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1a1a2e"
+      },
+      "package": "com.safetyexam.app"
+    },
+    "plugins": [
+      "expo-asset",
+      "expo-font"
+    ]
   }
 }

@@ -7,7 +7,14 @@ from config import get_settings
 
 settings = get_settings()
 
-engine = create_async_engine(settings.database_url, echo=False, pool_size=10, max_overflow=20)
+is_sqlite = settings.database_url.startswith("sqlite")
+engine_kwargs = {"echo": False}
+if not is_sqlite:
+    engine_kwargs.update({"pool_size": 10, "max_overflow": 20})
+if is_sqlite:
+    engine_kwargs["connect_args"] = {"check_same_thread": False}
+
+engine = create_async_engine(settings.database_url, **engine_kwargs)
 async_session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 

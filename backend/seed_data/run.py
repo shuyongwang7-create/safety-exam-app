@@ -52,7 +52,6 @@ async def seed():
         # 创建预置题目
         from seed_data.questions import SAMPLE_QUESTIONS
         from models.question import Question
-        from models.knowledge import KnowledgePoint
 
         for q_data in SAMPLE_QUESTIONS:
             r = await db.execute(select(KnowledgePoint).where(KnowledgePoint.title == q_data["kp_title"]))

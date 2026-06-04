@@ -8,67 +8,77 @@ function QuestionCard({ question, qNum, total, result, onSubmit }: {
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const isSubmitted = !!result;
-  const isCorrect = result?.is_correct;
 
-  const handleSelect = (opt: string) => {
+  const handleSelect = (letter: string) => {
     if (isSubmitted) return;
-    setSelected(opt);
-    onSubmit(opt.replace(/^[A-D][.、]\s*/, ''));
+    setSelected(letter);
+    onSubmit(letter);
   };
 
   return (
-    <View style={qstyles.card}>
-      <View style={qstyles.header}>
-        <Text style={qstyles.qNum}>{qNum}/{total}</Text>
-        <View style={qstyles.typeBadge}><Text style={qstyles.typeText}>{question.question_type === 'single_choice' ? '单选' : question.question_type === 'fill_blank' ? '填空' : question.question_type}</Text></View>
-        <View style={qstyles.diffBadge}><Text style={qstyles.diffText}>难度{question.difficulty}</Text></View>
+    <View style={q.card}>
+      <View style={q.header}>
+        <Text style={q.num}>{qNum}/{total}</Text>
+        <Text style={q.type}>{question.question_type === 'single_choice' ? '单选题' : '填空题'}</Text>
+        <Text style={q.diff}>难度 {question.difficulty}/5</Text>
       </View>
-      <Text style={qstyles.qText}>{question.question_text}</Text>
+
+      <Text style={q.text}>{question.question_text}</Text>
+
       {question.options && (
-        <View style={qstyles.opts}>
+        <View style={q.opts}>
           {question.options.map((opt: string, i: number) => {
             const letter = String.fromCharCode(65 + i);
-            const isCorrectAnswer = isSubmitted && opt.startsWith(result!.correct_answer);
-            const isWrongSelected = isSubmitted && selected === opt && !isCorrect;
-            let bg = '#16213e', border = '#333';
-            if (isCorrectAnswer) { bg = '#1a3d1a'; border = '#66bb6a'; }
-            if (isWrongSelected) { bg = '#3d1a1a'; border = '#ef5350'; }
+            const isCorrect = isSubmitted && letter === result!.correct_answer?.trim().toUpperCase();
+            const isWrong = isSubmitted && selected === letter && !result!.is_correct;
+            const isRight = isSubmitted && selected === letter && result!.is_correct;
             return (
-              <TouchableOpacity key={i} style={[qstyles.opt, { backgroundColor: bg, borderColor: border }]} onPress={() => handleSelect(opt)} disabled={isSubmitted}>
-                <Text style={qstyles.optLetter}>{letter}</Text>
-                <Text style={qstyles.optText}>{opt}</Text>
+              <TouchableOpacity key={i} activeOpacity={0.7} disabled={isSubmitted}
+                style={[q.opt, isRight && q.optRight, isWrong && q.optWrong, isCorrect && q.optCorrect]}
+                onPress={() => handleSelect(letter)}>
+                <View style={[q.letter, isRight && q.letterRight, isWrong && q.letterWrong, isCorrect && q.letterCorrect]}>
+                  <Text style={[q.letterText, (isRight || isWrong || isCorrect) && { color: '#fff' }]}>{letter}</Text>
+                </View>
+                <Text style={q.optText}>{opt.replace(/^[A-D][.、]\s*/, '')}</Text>
               </TouchableOpacity>
             );
           })}
         </View>
       )}
+
       {isSubmitted && (
-        <View style={[qstyles.fb, { backgroundColor: isCorrect ? '#1a3d1a' : '#3d1a1a' }]}>
-          <Text style={{ color: isCorrect ? '#66bb6a' : '#ef5350', fontSize: 14, fontWeight: 'bold' }}>
-            {isCorrect ? '✅ 回答正确！' : `❌ 正确答案：${result!.correct_answer}`}
-          </Text>
-          {result!.analysis && <Text style={qstyles.analysis}>{result!.analysis}</Text>}
+        <View style={[q.fb, result!.is_correct ? q.fbRight : q.fbWrong]}>
+          <Text style={q.fbTitle}>{result!.is_correct ? '回答正确！' : `正确答案：${result!.correct_answer}`}</Text>
+          {result!.analysis && <Text style={q.fbText}>{result!.analysis}</Text>}
         </View>
       )}
     </View>
   );
 }
 
-const qstyles = StyleSheet.create({
-  card: { backgroundColor: '#1a1a2e', borderRadius: 14, padding: 20 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-  qNum: { color: '#888', fontSize: 12 },
-  typeBadge: { backgroundColor: '#16213e', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
-  typeText: { color: '#4fc3f7', fontSize: 11 },
-  diffBadge: { backgroundColor: '#16213e', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
-  diffText: { color: '#ffb74d', fontSize: 11 },
-  qText: { color: '#fff', fontSize: 15, lineHeight: 24, marginBottom: 16 },
-  opts: { gap: 8 },
-  opt: { flexDirection: 'row', padding: 12, borderRadius: 8, borderWidth: 1, alignItems: 'center', gap: 10 },
-  optLetter: { color: '#4fc3f7', fontSize: 15, fontWeight: 'bold', width: 20 },
-  optText: { color: '#ccc', fontSize: 14, flex: 1 },
-  fb: { marginTop: 14, padding: 12, borderRadius: 8 },
-  analysis: { color: '#aaa', fontSize: 13, marginTop: 6, lineHeight: 20 },
+const q = StyleSheet.create({
+  card: { backgroundColor: '#fff', borderRadius: 16, padding: 24 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 18 },
+  num: { color: '#999', fontSize: 13 },
+  type: { backgroundColor: '#E8F0FE', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6, color: '#1E6FFF', fontSize: 12, fontWeight: '600' },
+  diff: { color: '#FF9500', fontSize: 12, marginLeft: 'auto' },
+  text: { color: '#1A1A2E', fontSize: 16, lineHeight: 26, marginBottom: 20, fontWeight: '500' },
+  opts: { gap: 10 },
+  opt: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 10, backgroundColor: '#F8F9FC', borderWidth: 1.5, borderColor: '#E8E8ED', gap: 12 },
+  optRight: { backgroundColor: '#EBFFF0', borderColor: '#34C759' },
+  optWrong: { backgroundColor: '#FFF0F0', borderColor: '#FF3B30' },
+  optCorrect: { backgroundColor: '#EBFFF0', borderColor: '#34C759' },
+  letter: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#E8E8ED', alignItems: 'center', justifyContent: 'center' },
+  letterRight: { backgroundColor: '#34C759' },
+  letterWrong: { backgroundColor: '#FF3B30' },
+  letterCorrect: { backgroundColor: '#34C759' },
+  letterText: { color: '#555', fontSize: 14, fontWeight: '600' },
+  optText: { color: '#333', fontSize: 15, flex: 1, lineHeight: 22 },
+  fb: { marginTop: 16, padding: 14, borderRadius: 10 },
+  fbRight: { backgroundColor: '#EBFFF0' },
+  fbWrong: { backgroundColor: '#FFF0F0' },
+  fbTitle: { fontSize: 15, fontWeight: '700', color: '#1A1A2E', marginBottom: 4 },
+  fbText: { color: '#666', fontSize: 13, lineHeight: 20, marginTop: 6 },
 });
 
 export default function ExamScreen({ navigation }: any) {
@@ -79,59 +89,68 @@ export default function ExamScreen({ navigation }: any) {
   useEffect(() => { setStartTime(Date.now()); }, [currentIndex]);
 
   const handleSubmit = async (answer: string) => {
-    const q = questions[currentIndex];
-    if (!q) return;
-    await submitAnswer(q.id, answer, (Date.now() - startTime) / 1000);
+    const qq = questions[currentIndex];
+    if (!qq) return;
+    await submitAnswer(qq.id, answer, (Date.now() - startTime) / 1000);
   };
 
-  if (loading) return <View style={s.center}><ActivityIndicator color="#4fc3f7" size="large" /></View>;
+  if (loading) return <View style={st.center}><ActivityIndicator color="#1E6FFF" size="large" /></View>;
 
-  const q = questions[currentIndex];
+  const qq = questions[currentIndex];
   const done = results.size;
   const correct = Array.from(results.values()).filter(r => r.is_correct).length;
 
   return (
-    <View style={s.container}>
+    <View style={st.container}>
       {/* 模式切换 */}
-      <View style={{ flexDirection: 'row', padding: 12, gap: 10, backgroundColor: '#1a1a2e' }}>
-        <TouchableOpacity style={{ backgroundColor: '#4fc3f7', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20 }}>
-          <Text style={{ color: '#000', fontWeight: 'bold' }}>每日练习</Text>
+      <View style={st.modeBar}>
+        <TouchableOpacity style={st.modeActive}>
+          <Text style={st.modeActiveText}>每日练习</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          style={{ backgroundColor: '#16213e', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20 }}
-          onPress={() => navigation.navigate('MockExam')}
-        >
-          <Text style={{ color: '#ffb74d', fontWeight: 'bold' }}>模拟考试</Text>
+        <TouchableOpacity style={st.modeBtn} onPress={() => navigation.navigate('MockExam')}>
+          <Text style={st.modeText}>模拟考试</Text>
         </TouchableOpacity>
       </View>
-      <View style={s.progressBar}><View style={[s.fill, { width: `${total ? (done/total)*100 : 0}%` }]} /></View>
-      <View style={s.stats}><Text style={s.stat}>✅ {correct}</Text><Text style={s.stat}>❌ {done-correct}</Text><Text style={s.stat}>📝 {done}/{total}</Text></View>
+
+      {/* 统计条 */}
+      <View style={st.statBar}>
+        <View style={st.progressBar}><View style={[st.progressFill, { width: `${total ? (done / total) * 100 : 0}%` }]} /></View>
+        <Text style={st.statText}>✅{correct} ❌{done - correct} 📝{done}/{total}</Text>
+      </View>
+
+      {/* 题目 */}
       <ScrollView style={{ flex: 1, padding: 16 }} contentContainerStyle={{ flexGrow: 1 }}>
-        {q && <QuestionCard question={q} qNum={currentIndex + 1} total={total} result={results.get(q.id)} onSubmit={handleSubmit} />}
+        {qq && <QuestionCard question={qq} qNum={currentIndex + 1} total={total} result={results.get(qq.id)} onSubmit={handleSubmit} />}
       </ScrollView>
-      <View style={s.nav}>
-        <TouchableOpacity style={[s.navBtn, currentIndex===0 && s.disabled]} onPress={prevQuestion} disabled={currentIndex===0}>
-          <Text style={s.navText}>← 上一题</Text>
+
+      {/* 底部导航 */}
+      <View style={st.bottom}>
+        <TouchableOpacity style={[st.navBtn, currentIndex === 0 && st.navDisabled]} onPress={prevQuestion} disabled={currentIndex === 0}>
+          <Text style={st.navText}>上一题</Text>
         </TouchableOpacity>
-        <Text style={s.progText}>{currentIndex+1}/{total}</Text>
-        <TouchableOpacity style={[s.navBtn, currentIndex>=total-1 && s.disabled]} onPress={nextQuestion} disabled={currentIndex>=total-1}>
-          <Text style={s.navText}>下一题 →</Text>
+        <Text style={{ color: '#999', fontSize: 14 }}>{currentIndex + 1}/{total}</Text>
+        <TouchableOpacity style={[st.navBtn, currentIndex >= total - 1 && st.navDisabled]} onPress={nextQuestion} disabled={currentIndex >= total - 1}>
+          <Text style={st.navText}>下一题</Text>
         </TouchableOpacity>
       </View>
     </View>
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f0f1a' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f0f1a' },
-  progressBar: { height: 3, backgroundColor: '#333' },
-  fill: { height: 3, backgroundColor: '#4fc3f7' },
-  stats: { flexDirection: 'row', justifyContent: 'center', gap: 20, paddingVertical: 10 },
-  stat: { color: '#aaa', fontSize: 13 },
-  nav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, backgroundColor: '#1a1a2e' },
-  navBtn: { backgroundColor: '#16213e', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 8 },
-  disabled: { opacity: 0.3 },
-  navText: { color: '#4fc3f7', fontWeight: 'bold' },
-  progText: { color: '#888', fontSize: 14 },
+const st = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#F5F6FA' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F6FA' },
+  modeBar: { flexDirection: 'row', padding: 12, paddingTop: 8, gap: 10 },
+  modeActive: { backgroundColor: '#1E6FFF', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20 },
+  modeActiveText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  modeBtn: { backgroundColor: '#fff', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20 },
+  modeText: { color: '#555', fontWeight: '500', fontSize: 14 },
+  statBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12, paddingBottom: 6 },
+  progressBar: { flex: 1, height: 3, backgroundColor: '#E8E8ED', borderRadius: 2 },
+  progressFill: { height: 3, backgroundColor: '#1E6FFF', borderRadius: 2 },
+  statText: { color: '#999', fontSize: 12 },
+  bottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E8E8ED' },
+  navBtn: { backgroundColor: '#F5F6FA', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 8 },
+  navDisabled: { opacity: 0.3 },
+  navText: { color: '#1E6FFF', fontWeight: '600', fontSize: 14 },
 });

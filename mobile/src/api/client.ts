@@ -1,7 +1,12 @@
 import axios from 'axios';
 import { storage } from '../utils/storage';
 
-const BASE_URL = 'http://192.168.1.100:8000';  // Will be updated for production
+import { Platform } from 'react-native';
+
+const BASE_URL = Platform.select({
+  web: 'http://localhost:8000',
+  default: 'http://192.168.1.100:8000',
+});
 
 const apiClient = axios.create({
   baseURL: BASE_URL, timeout: 15000,
@@ -9,8 +14,12 @@ const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use(async (config) => {
-  const token = await storage.getToken();
-  if (token) { config.headers.Authorization = `Bearer ${token}`; }
+  try {
+    const token = await storage.getToken();
+    if (token) { config.headers.Authorization = `Bearer ${token}`; }
+  } catch (e) {
+    console.warn('[API] Failed to get token:', e);
+  }
   return config;
 });
 
