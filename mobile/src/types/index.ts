@@ -33,6 +33,30 @@ export interface DashboardStats {
 
 export interface DailyExam { questions: Question[]; total: number; session_id: string; }
 
+export interface SubjectMastery {
+  subject_id: number; subject_name: string; icon?: string;
+  total_questions: number; correct_rate: number;
+}
+
+export interface DailyTrend {
+  date: string; total: number; correct_rate: number;
+}
+
+export interface WeakChapter {
+  chapter_id: number; chapter_name: string; subject_name: string; wrong_count: number;
+}
+
+export interface MemoryOverview {
+  due_today: number; mastered: number; total_tracked: number;
+}
+
+export interface EnhancedDashboard extends DashboardStats {
+  subject_mastery: SubjectMastery[];
+  daily_trend: DailyTrend[];
+  weak_chapters: WeakChapter[];
+  memory: MemoryOverview;
+}
+
 export interface TokenResponse {
   access_token: string; token_type: string; user_id: number; nickname: string;
 }
