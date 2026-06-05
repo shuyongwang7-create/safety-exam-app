@@ -1,0 +1,25 @@
+{
+  "skills": {
+    "chinese-output": true,
+    "frontend-design": true,
+    "webapp-testing": true,
+    "verify": true,
+    "code-review": true,
+    "simplify": true,
+    "loop": true,
+    "run": true
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '>>> 命令执行完成 <<<'"
+          }
+        ]
+      }
+    ]
+  }
+}
